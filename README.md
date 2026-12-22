@@ -1,110 +1,124 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Time Machine on a Raspberry Pi: a spare USB drive becomes a backup server for your Macs" width="100%">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/hero-phone-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/hero-phone-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+    <img src="docs/assets/hero-light.svg" width="100%" alt="Time Machine on a Raspberry Pi. Turn a spare USB drive into a backup server for your Macs. A timeline shows the backups that are kept: hourly for 24 hours, daily for a month, weekly until the disk is full.">
+  </picture>
 </p>
 
 <p align="center">
-  <img alt="Raspberry Pi 4" src="https://img.shields.io/badge/Raspberry%20Pi-4-C51A4A?logo=raspberrypi&logoColor=white">
-  <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13%20trixie-A81D33?logo=debian&logoColor=white">
-  <img alt="Samba 4.22" src="https://img.shields.io/badge/Samba-4.22.11-1F6FB2">
-  <img alt="macOS 26" src="https://img.shields.io/badge/macOS-26%20Tahoe-000000?logo=apple&logoColor=white">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2EA44F">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-1A7F37"></a>
+  <img alt="Written in Bash" src="https://img.shields.io/badge/scripts-Bash-555">
+  <img alt="Runs on Debian 13, Raspberry Pi OS" src="https://img.shields.io/badge/runs_on-Debian_13_%C2%B7_Raspberry_Pi_OS-555">
 </p>
 
-<h1 align="center">Time Machine on a Raspberry Pi</h1>
+A guide and a set of scripts that turn a Raspberry Pi and an old USB drive into a network backup disk for Time Machine. Each Mac gets its own login and its own private share, and finds it in System Settings without anyone typing an address.
 
-<p align="center"><b>Turn an old USB hard drive and a Raspberry Pi into a Time Machine backup server for your Macs.<br>No new hardware, and no old drive left on the shelf.</b></p>
+It started with a 2 TB drive retired from an old NAS and a Pi 4 with nothing to do. Every step here is a command you can paste or a script you can run, with the reason next to it.
 
-This guide was built and tested on a Raspberry Pi 4 with a 2 TB WD Red drive that had been retired from an old NAS. Everything here is either a command you can paste or a script you can run, and every step says why it is there.
+## See it
+
+<p align="center"><img src="docs/images/time-machine-working.png" width="680" alt="Time Machine settings on a Mac: the TimeMachine-Personal share, 1.83 TB available, Encrypted, backups from 2026-10-18 to today, next backup Automatic (hourly). The host name is covered."></p>
+<p align="center"><sub>A Mac backing up to the Pi every hour. Real screenshot, with the host name covered.</sub></p>
+
+## How it works
+
+<p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/architecture-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/architecture-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
+  <img src="docs/assets/architecture-light.svg" width="100%" alt="Avahi on the Raspberry Pi announces each share to the Macs over Bonjour. The Macs connect to Samba on port 445 through the home network. Samba writes over USB 3 to an ext4 drive with one private folder per Mac. smartd reads the drive's SMART data.">
+</picture>
+</p>
+
+1. **Avahi** announces every share over Bonjour, so it appears in the Mac's list of backup disks.
+2. The Mac signs in to **Samba** with its own user. The `vfs_fruit` module adds the Apple extensions Time Machine needs.
+3. Samba writes to that user's folder on the **USB drive**. The other Mac's login is refused.
+4. **smartd** schedules a short self-test every day and a long one every Sunday, and leaves the drive alone while it sleeps.
+
+At boot, systemd holds Samba back until the drive is mounted, so a missing drive never means backups landing on the SD card. [Chapter 1](docs/01-how-it-works.md) has the longer version.
+
+## Set it up
+
+You need a Raspberry Pi (a Pi 4 was used here), a USB drive, an Ethernet cable, and Macs on macOS 11 or later.
 
 > [!CAUTION]
-> Step 2 **erases the disk**. Copy anything you want to keep before you start.
+> Step 2 **erases the drive**. Copy anything you want to keep first.
 
-## ✨ What you end up with
-
-<p align="center"><img src="docs/images/features.svg" alt="Five benefits: automatic hourly backups, one private share per Mac, the whole disk shared, it survives power cuts, and about an hour of work." width="100%"></p>
-
-<p align="center"><img src="docs/images/architecture.svg" alt="Two MacBooks connect through a router over Wi-Fi or Ethernet. The router links by gigabit Ethernet to a Raspberry Pi running Samba and Avahi. The Pi connects by USB 3.0 to a 2 TB disk that holds a personal folder and a work folder." width="100%"></p>
-
-## 🧰 What you need
-
-| | Item | Notes |
-|---|---|---|
-| 🍓 | **A Raspberry Pi** | Tested on a Pi 4 Model B. A Pi 3 works but is slower; a Pi 5 is faster. |
-| 💾 | **A USB hard drive** | Any size. A 2.5" drive can run from the Pi's USB power; a 3.5" drive needs its own power supply. |
-| 🔌 | **An Ethernet cable** | Wired is strongly recommended for the Pi. The first backup is large. |
-| 💳 | **A microSD card** | For Raspberry Pi OS. Debian 13 "trixie" was tested. |
-| 💻 | **A Mac on macOS 11 (Big Sur) or later** | Tested with macOS 26 (Tahoe). |
-
-## 🗺️ The route
-
-<p align="center"><img src="docs/images/route.svg" alt="The route in five steps: prepare the Pi, prepare the drive (this erases it), install the server, connect your Macs, and make it solid." width="100%"></p>
-
-## ⚡ The quick version
-
-On the Pi, once the OS is installed and you can reach it over SSH:
+On the Pi, over SSH:
 
 ```bash
 sudo apt-get install -y git
-git clone https://github.com/yrafique/raspberry-pi-time-machine.git timemachine-pi && cd timemachine-pi
-cp config.env.example config.env && nano config.env     # choose your disk and one name per Mac
-sudo ./scripts/setup-all.sh                              # installs, ERASES the disk, configures, checks
+git clone https://github.com/yrafique/raspberry-pi-time-machine.git timemachine-pi
+cd timemachine-pi
+cp config.env.example config.env
+nano config.env                # choose the drive and one name per Mac
+sudo ./scripts/setup-all.sh    # asks before it erases anything
 ```
 
-Then on each Mac: **System Settings → General → Time Machine → Add Backup Disk**. The details are in [chapter 5](docs/05-connect-your-macs.md).
+Then on each Mac: **System Settings → General → Time Machine → Add Backup Disk**.
 
-## 📖 The book
+`setup-all.sh` runs the steps below in order. You can also take them one at a time.
 
-Read it in order the first time. Each chapter ends with a link to the next.
+1. `01-install-packages.sh` installs Samba, Avahi and the disk tools. First: [prepare the Pi](docs/02-prepare-the-pi.md).
+2. `02-prepare-drive.sh` **erases** the drive, formats it as ext4 and mounts it at boot. More: [prepare the drive](docs/03-prepare-the-drive.md).
+3. `03-configure-shares.sh` creates one user, folder and share per Mac, and the Bonjour file. More: [install the server](docs/04-install-the-server.md).
+4. `04-harden.sh` sets the boot order, start at boot and drive health checks. More: [survive reboots](docs/06-persistence-and-hardening.md).
+5. `verify.sh` checks the drive, services, shares and Bonjour, and changes nothing. If something fails: [troubleshooting](docs/08-troubleshooting.md).
 
-| | Chapter | What it covers |
-|---|---|---|
-| 🧠 | [1. How it works](docs/01-how-it-works.md) | The pieces, why Samba, and what to expect |
-| 🍓 | [2. Prepare the Pi](docs/02-prepare-the-pi.md) | The OS, SSH, a fixed address, updates |
-| 💾 | [3. Prepare the drive](docs/03-prepare-the-drive.md) | Find, erase, format and mount the disk |
-| ⚙️ | [4. Install the server](docs/04-install-the-server.md) | Packages, Samba, Bonjour, users and shares |
-| 💻 | [5. Connect your Macs](docs/05-connect-your-macs.md) | Add the disk, the first backup, restoring |
-| 🛡️ | [6. Make it survive reboots](docs/06-persistence-and-hardening.md) | Boot order, disk health, a reboot test |
-| 🚀 | [7. Speed](docs/07-performance.md) | What we measured, and how to measure yours |
-| 🩺 | [8. Troubleshooting](docs/08-troubleshooting.md) | The macOS 26 Samba bug, managed work laptops, every error we hit |
-| 🧹 | [9. Maintenance](docs/09-maintenance.md) | Updates, adding or removing a Mac, health checks |
+Then [connect your Macs](docs/05-connect-your-macs.md). Later: [speed](docs/07-performance.md) and [maintenance](docs/09-maintenance.md).
 
-## 🗂️ What is in this repository
+### Settings
 
-```
-.
-├── README.md                    this page
-├── requirements-apt.txt         every package that gets installed, and why
-├── config.env.example           your settings: disk, mount point, one name per Mac
-├── scripts/
-│   ├── setup-all.sh             runs steps 1 to 4, then verify
-│   ├── 01-install-packages.sh   installs requirements-apt.txt
-│   ├── 02-prepare-drive.sh      ERASES the disk, partitions, formats, mounts at boot
-│   ├── 03-configure-shares.sh   users, folders, Samba shares, Bonjour
-│   ├── 04-harden.sh             start order, boot at startup, SMART monitoring
-│   ├── add-mac.sh               add another Mac later
-│   ├── remove-mac.sh            remove a Mac's share
-│   ├── verify.sh                read-only health check
-│   └── benchmark.sh             measures the drive's raw speed
-├── config/mac/nsmb.conf         optional Mac-side workaround, see chapter 8
-├── tools/diagrams/              the Python that draws every illustration (python3 build.py)
-└── docs/                        the chapters and their images
-```
+All of them live in `config.env`, which git ignores.
 
-## ✅ What was tested
-
-| | |
+| Setting and default | Meaning |
 |---|---|
-| 🍓 Hardware | Raspberry Pi 4 Model B, WD Red 2 TB (WD20EFRX) in a USB 3.0 enclosure, gigabit Ethernet |
-| 🐧 OS | Debian GNU/Linux 13 (trixie), 64-bit, kernel 6.18 |
-| 🗂️ Server | Samba 4.22.11 from the Debian repository |
-| 💻 Client | macOS 26 (Tahoe) over SMB 3.1.1 |
+| `DISK=/dev/sda` | The whole drive to erase and use, named as `lsblk` prints it |
+| `USERS="personal"` | One name per Mac, separated by spaces |
+| `MOUNT_POINT=/srv/timemachine` | Where the drive is mounted |
+| `LABEL=TimeMachine` | Name of the filesystem |
+| `SMART_DEVICE_TYPE=sat` | How to read drive health. `sat` suits most USB enclosures |
 
-The scripts were run against that system. Step 2 (erasing a disk) was done by hand with the same commands the script uses, so if you hit a problem in a script, please [open an issue](https://github.com/yrafique/raspberry-pi-time-machine/issues).
+## Design decisions
 
-## 🤔 Why not just buy a NAS?
+- **Plain Samba, no container and no NAS image.** Every part is a normal Debian package and a readable config file, so you can see it, change it and fix it.
+- **One share and one login per Mac.** A work laptop and a personal one can't read or delete each other's backups, and either can be removed cleanly.
+- **Safe to run again.** The share script rebuilds only its own block in `smb.conf`, and checks the result with `testparm` before installing it.
+- **The drive is mounted by UUID with `nofail`.** Device names can change between boots, and a dead drive should not stop the Pi from starting.
 
-You can, and that is a fine answer. This is for when you already own a spare Pi and a drive, you want to keep them out of the landfill, and you don't mind learning a little along the way.
+## Limits
 
-## 📄 License
+- **It is one drive.** This is a second copy, not an off-site backup. If the house floods, both copies are gone.
+- **Encryption is your choice.** The Pi stores what the Mac sends. Turn on encryption in Time Machine if others can reach the Pi.
+- **No quotas.** One Mac with far more data can crowd out the others. [Chapter 1](docs/01-how-it-works.md) shows the setting for a limit.
+- **The first backup is slow.** A 30-second sample over Wi-Fi showed about 15 MB/s, or roughly 9 hours for 500 GB. Use Ethernet for the first one.
+- **Samba versions matter.** 4.21.0 to 4.22.5 break Time Machine on macOS 26. Debian 13 ships 4.22.11, and `verify.sh` checks.
+- **Name the drive exactly.** The guard against erasing the boot disk compares device names, so use `/dev/sda`, not a `/dev/disk/by-id/` link.
+- **Clear out a removed Mac's folder** before adding a new Mac. Linux can give the new user the old user's number, and with it the old folder.
 
-[MIT](LICENSE). Use it, copy it, change it, share it.
+## What was tested
+
+| Where | What |
+|---|---|
+| Raspberry Pi 4 Model B, WD Red 2 TB over USB 3.0, gigabit Ethernet, Debian 13 | The working setup in the screenshot, with a Mac on macOS 26. The drive was erased by hand with the commands in step 2, not by the script |
+| Clean Debian 13 container, Samba 4.22.11 | Steps 1 and 3, `add-mac.sh` and `remove-mac.sh`. A user could open their own share and was refused on another's. No Mac, USB drive or systemd was involved |
+
+There is no automated test suite. If a script misbehaves on your hardware, please [open an issue](https://github.com/yrafique/raspberry-pi-time-machine/issues).
+
+## What is in here
+
+```
+scripts/              setup, health check, add or remove a Mac, drive benchmark
+docs/                 nine short chapters and their pictures
+config.env.example    the settings above
+config/mac/           optional workaround for Macs talking to an affected Samba
+tools/diagrams/       Python that draws the pictures in the chapters
+requirements-apt.txt  every package, and why it is needed
+```
+
+## Licence
+
+[MIT](LICENSE). Not affiliated with Apple or Raspberry Pi. Time Machine and Raspberry Pi are trademarks of their owners.

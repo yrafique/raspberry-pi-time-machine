@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Backups stacked on a drive">
+<defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2CC552"/><stop offset="1" stop-color="#157A35"/></linearGradient></defs>
+<rect width="512" height="512" rx="115" fill="url(#tile)"/>
+<g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+<path d="M214 110h84"/><path d="M174 170h164"/><path d="M134 230h244"/>
+<rect x="110" y="290" width="292" height="112" rx="34"/><path d="M174 346h.01M250 346h88"/></g>
+</svg>

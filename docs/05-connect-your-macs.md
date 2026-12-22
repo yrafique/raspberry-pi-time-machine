@@ -69,7 +69,7 @@ If the Pi is off or unreachable, the Mac skips that backup and says the last one
 
 This is what a working setup looks like in System Settings → General → Time Machine, after several days of backups to a 2 TB disk. It shows the share and server, the free space, the encryption, the date range of backups, and the hourly schedule:
 
-![Time Machine settings showing the TimeMachine-Personal share on the Pi, 1.83 TB available, Encrypted, with backups from 2026-10-18 to today and the next backup set to Automatic (hourly)](images/time-machine-working.png)
+![Time Machine settings showing the TimeMachine-Personal share on the Pi, 1.83 TB available, Encrypted, with backups from 2026-10-18 to today and the next backup set to Automatic (hourly). The host name is covered.](images/time-machine-working.png)
 
 ## ♻️ 5.4 Restoring files
 
