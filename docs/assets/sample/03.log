@@ -1,0 +1,11 @@
+[1;34m==>[0m Creating users and folders
+[1;34m==>[0m Building /etc/samba/smb.conf
+[1;34m==>[0m Writing the Bonjour advertisement /etc/avahi/services/timemachine.service
+[1;34m==>[0m Restarting smbd and avahi-daemon (this interrupts any running backup)
+[1;34m==>[0m Samba passwords
+[1;33m!![0m  personal has no Samba password yet. Run: sudo smbpasswd -a personal
+[1;33m!![0m  work has no Samba password yet. Run: sudo smbpasswd -a work
+[1;34m==>[0m Done. Shares:
+  TimeMachine-Personal  (user: personal)
+  TimeMachine-Work  (user: work)
+exit 0

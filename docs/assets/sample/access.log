@@ -1,0 +1,10 @@
+$ smbclient //localhost/TimeMachine-Personal -U personal -c "mkdir hello; ls"
+  .                                   D        0  Tue Dec 22 21:55:59 2026
+  ..                                  D        0  Tue Dec 22 21:55:59 2026
+  hello                               D        0  Tue Dec 22 21:55:59 2026
+
+		4062224 blocks of size 1024. 4062224 blocks available
+exit 0
+$ smbclient //localhost/TimeMachine-Work -U personal -c "ls"
+tree connect failed: NT_STATUS_ACCESS_DENIED
+exit 1

@@ -1,0 +1,13 @@
+--- DISK=/tmp/notadisk, typed: 
+[1;31mERROR:[0m /tmp/notadisk is not a block device.
+exit 1
+--- DISK=/dev/mmcblk0, typed: /dev/mmcblk0
+[1;31mERROR:[0m /dev/mmcblk0 is the disk the system boots from. Refusing.
+exit 1
+--- DISK=/dev/sda, typed: yes
+[1;34m==>[0m About to ERASE this disk:
+NAME  SIZE MODEL
+sample disk (simulated)
+
+[1;31mERROR:[0m Not confirmed. Nothing was changed.
+exit 1
