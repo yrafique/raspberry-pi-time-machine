@@ -66,7 +66,7 @@ EOF
   echo "$END"
 } >> "$tmp"
 
-testparm -s "$tmp" >/dev/null 2>&1 || { testparm -s "$tmp" 2>&1 | tail -20; die "Generated Samba config is invalid. Nothing was installed."; }
+testparm -s "$tmp" >/dev/null 2>&1 || { testparm -s "$tmp" 2>&1 | tail -20 || true; die "Generated Samba config is invalid. Nothing was installed."; }
 install -m 644 "$tmp" "$SMB_CONF"
 
 log "Writing the Bonjour advertisement $AVAHI_FILE"

@@ -11,12 +11,18 @@ load_config
 
 [[ -b "$DISK" ]] || die "$DISK is not a block device."
 
-# Safety: never touch the disk the system is running from.
+# Safety: never touch the disk the system is running from. If it can't be found, stop.
+disk_of() {
+  local name
+  name="$(lsblk -no PKNAME "$1" 2>/dev/null | head -1)" || true
+  [[ -n "$name" ]] || die "Could not work out which disk '$1' is on, so the boot disk can't be ruled out. Nothing was changed."
+  echo "/dev/$name"
+}
 root_src="$(findmnt -no SOURCE / || true)"
-root_disk="/dev/$(lsblk -no PKNAME "$root_src" 2>/dev/null | head -1)"
+root_disk="$(disk_of "$root_src")"
 boot_src="$(findmnt -no SOURCE /boot/firmware 2>/dev/null || findmnt -no SOURCE /boot 2>/dev/null || true)"
 boot_disk=""
-[[ -n "$boot_src" ]] && boot_disk="/dev/$(lsblk -no PKNAME "$boot_src" 2>/dev/null | head -1)"
+[[ -n "$boot_src" ]] && boot_disk="$(disk_of "$boot_src")"
 [[ "$DISK" != "$root_disk" && "$DISK" != "$boot_disk" ]] || die "$DISK is the disk the system boots from. Refusing."
 
 log "About to ERASE this disk:"
@@ -45,7 +51,7 @@ PART="$(lsblk -nrpo NAME "$DISK" | sed -n 2p)"
 
 log "Formatting $PART as ext4 (label '$LABEL', no reserved blocks)"
 mkfs.ext4 -F -L "$LABEL" -m 0 "$PART"
-UUID="$(blkid -s UUID -o value "$PART")"
+UUID="$(blkid -s UUID -o value "$PART" || true)"
 [[ -n "$UUID" ]] || die "Could not read the UUID of $PART."
 
 log "Adding to /etc/fstab (UUID=$UUID -> $MOUNT_POINT)"

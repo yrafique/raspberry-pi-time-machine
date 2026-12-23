@@ -129,7 +129,7 @@ testparm -s "$tmp" >/dev/null 2>&1 || { …; die "Generated Samba config is inva
 install -m 644 "$tmp" "$SMB_CONF"
 ```
 
-Two runs in a row gave files with the same SHA-256. With `testparm` forced to fail, the old `smb.conf` was unchanged.
+Two runs in a row gave files with the same SHA-256. With `testparm` forced to fail, the old `smb.conf` was unchanged and the script said why.
 
 </details>
 
